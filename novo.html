@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="hr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dvoboj · Usporedi AI modele</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101419;color:#f6f7fa;font:16px/1.48 system-ui,sans-serif}
+main{width:min(100%,640px);margin:auto;padding:24px 18px 56px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font-weight:750;letter-spacing:-.4px}svg{vertical-align:middle;margin-right:8px}
+small,p,summary{color:#b4beca}small{font-size:13px;font-weight:450;letter-spacing:0}
+h1{font-size:clamp(31px,7vw,44px);line-height:1.12;letter-spacing:-1.6px;margin:32px 0 10px}
+p{margin:8px 0 18px}h2{font-size:18px;margin:0 0 12px}
+section{padding:18px;background:#1a2028;border:1px solid #303944;border-radius:20px;margin-top:16px}
+button,input,textarea{font:inherit;border:0;border-radius:12px;padding:12px;width:100%;min-width:0}
+button,summary{cursor:pointer}button{font-weight:680;background:#c3fb77;color:#17220b;min-height:48px}
+button:active{transform:scale(.99)}
+input,textarea{background:#101419;border:1px solid #3b4655;color:white;display:block;margin:6px 0 14px}
+textarea{resize:vertical;min-height:88px}label,summary{font-size:14px}
+summary{padding-top:14px}ol{padding-left:24px}li{margin:9px 0}
+#prompt{font-size:15px;min-height:240px}
+[hidden]{display:none!important}
+#info{color:#c3fb77;margin-top:8px;font-size:14px}#info:empty{margin:0}
+.meter{height:8px;background:#343e4a;border-radius:5px;margin:9px 0 14px;overflow:hidden}
+.meter div{height:100%;background:#c3fb77}
+.result:nth-child(even) .meter div{background:#95b9ff}
+.result{border-top:1px solid #353e48;padding:16px 0 6px;overflow-wrap:anywhere}
+.result summary{padding:0}.row b{min-width:0}.row strong{white-space:nowrap}
+.subtle{background:#2b3541;color:#e3eaf5;font-size:14px;width:auto;padding:8px 12px;min-height:44px}
+.right{color:#c3fb77}.wrong{color:#ffb6a4}
+
+body{background:radial-gradient(ellipse at 92% 0,#223545,transparent 380px),#0b1016}
+em{color:#c3fb77;font-style:normal}header{font-size:21px}header small{font:12px monospace;letter-spacing:1px}
+select{appearance:none;display:block;width:100%;margin:5px 0 15px;font:16px system-ui;color:#fff;padding:13px 27px 13px 11px;background:#101419 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' fill='none' stroke='%23c3fb77' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid #3b4655;border-radius:12px}
+#options{display:grid;grid-template-columns:minmax(0,1fr) 25%;gap:12px}
+label{color:#b4beca;min-width:0}section>.row{align-items:baseline}h2{font-size:17px}
+.subject{font-size:14px;color:#c5cfdd;padding:3px 0}
+.dots{margin-left:auto;display:flex;gap:4px}i{height:8px;width:13px;border-radius:3px;background:#404956}i.hit{background:#c3fb77}
+.result details,#clear{margin-top:15px}
+#prompt{font-size:16px}#error{color:#ffb6a4}
+@media(max-width:370px){main{padding:18px 10px}section{padding:14px}select{font-size:16px}h1{font-size:28px}}
+</style>
+<main>
+<header><span><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#c3fb77" d="M1 25 11 5h8L9 25Z"/><path fill="#95b9ff" d="M12 25 22 5h8L20 25Z"/></svg>Dvoboj</span><small>AI BENCH  /  2.0</small></header>
+<h1>Tko je <em>precizniji?</em></h1>
+<p>Pošalji isti test različitim modelima ili se i sam okušaj. Svaki test ima svoju ljestvicu.</p>
+<section>
+<div class="row"><h2>01 &nbsp; Složi test</h2><small>144 zadatka</small></div>
+<label>Težina<select id="level"><option value="0">Lagano</option><option value="1" selected>Srednje</option><option value="2">Teško</option><option value="3">Izvorni test · v1</option></select></label>
+<div id="options"><label>Predmet<select id="topic"><option value="all">Svi predmeti</option><option value="0">Matematika</option><option value="1">Fizika</option><option value="2">Programiranje</option><option value="3">Logika</option></select></label>
+<label>Set<select id="round"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label></div>
+<button id="copy">Kopiraj svih 9 zadataka</button>
+<div id="info" role="status"></div>
+<details id="manual"><summary>Prikaži pitanja</summary>
+<textarea id="prompt" readonly aria-label="Tekst testa"></textarea></details>
+</section>
+<section>
+<h2>02 &nbsp; Provjeri odgovore</h2>
+<form id="test">
+<label>Model ili igrač<input id="model" placeholder="Npr. Qwen ili Ja" required maxlength="45" autocomplete="off"></label>
+<label>Odgovori modela<textarea id="answers" placeholder="Zalijepi 9 brojeva odvojenih razmakom" required maxlength="300"></textarea></label>
+<p id="error" role="alert" hidden></p>
+<button>Dodaj rezultat</button>
+</form>
+</section>
+<section id="scores" hidden aria-live="polite">
+<h2>03 &nbsp; Ljestvica</h2><p id="caption"></p>
+<div id="list"></div>
+<button id="share">Kopiraj poredak</button><textarea hidden readonly id="report" aria-label="Poredak"></textarea><button class="subtle" id="clear">Obriši rezultate ovog testa</button>
+</section>
+<p><small id="storage">Rezultati ostaju u ovom pregledniku. Ocjena vrijedi samo za odabrana pitanja. Baza ima 36 tipova zadataka u četiri varijante. Svaki model testiraj u novom razgovoru.</small></p>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+// Four variants of 36 questions. Each round uses the same inputs for every contestant.
+const subjects=['Matematika','Fizika','Programiranje','Logika'];
+const levels=['Lagano','Srednje','Teško'];
+function bank(level,n){
+ const a=n+2, b=n+4, c=n+6;
+ const sum=f=>Array.from({length:c},(_,i)=>f(i+1)).reduce((x,y)=>x+y,0);
+ const choose=(x,k)=>k===0?1:Math.round(x*choose(x-1,k-1)/k);
+ const gcd=(x,y)=>y?gcd(y,x%y):x;
+ const sets=[
+ [
+ [`Riješi 3x + ${a} = ${3*c+a}. Koliki je x?`,c],
+ [`Koliko je 15 % od ${20*b}?`,3*b],
+ [`Pravokutnik ima stranice ${a} i ${b} cm. Koliki je opseg u cm?`,2*(a+b)],
+ [`Koliki put u m prijeđe vlak za ${b} s pri stalnoj brzini ${c} m/s?`,b*c],
+ [`Pretvori ${36*a} km/h u m/s.`,10*a],
+ [`Kolika rezultantna sila u N daje tijelu mase ${b} kg ubrzanje ${a} m/s²?`,a*b],
+ [`Python 3: što ispisuje print(${c} // 2 + 3 * ${a})?`,Math.floor(c/2)+3*a],
+ [`C++: koliki je x na kraju? int x=${a}; x*=3; x-=2;`,3*a-2],
+ [`Python 3: što ispisuje print(len(range(1, ${2*b}, 2)))?`,b],
+ [`U redu si ${a}. sprijeda i ${c}. straga. Koliko je ljudi u redu?`,a+c-1],
+ [`Svaka od ${b} osoba rukuje se jednom sa svakom drugom. Koliko je rukovanja?`,choose(b,2)],
+ [`U kutiji je po 6 čarapa svake od ${a} boja. Koliko ih najmanje treba izvući naslijepo za siguran par iste boje?`,a+1]
+ ],
+ [
+ [`Za koji k jednadžba (2k − ${2*a})x = k + 1 nema rješenja?`,a],
+ [`Cijena poraste 25 %, pa padne 20 % i onda padne još 10 %. Sada je ${9*c} €. Kolika je bila u početku u eurima?`,10*c],
+ [`Ako je 2x + 3y = ${2*c+3*a} i x − y = 4, koliki je x?`,c],
+ [`Auto jednoliko ubrza od ${a} do ${c} m/s u ${b} s. Koliki je put u m?`,b*b],
+ [`Tijelo mase ${a} kg ima brzinu ${2*b} m/s. Kolika je kinetička energija u J?`,2*a*b*b],
+ [`Biciklist prijeđe dva jednaka puta brzinama ${3*b} i ${6*b} km/h. Kolika je prosječna brzina u km/h?`,4*b],
+ [`Python 3: što ispisuje print(sum(i*i for i in range(1,${c+1}) if i%2))?`,sum(i=>i%2*i*i)],
+ [`C++: koliki je s? int s=0; for(int i=1;i<=${c};i++) for(int j=0;j<i;j++) s++;`,choose(c+1,2)],
+ [`Python 3: što ispisuje print(sum(list(range(${2*c}))[1::3]))?`,Array.from({length:2*c},(_,i)=>i%3===1?i:0).reduce((x,y)=>x+y)],
+ [`Koliko postoji nizova od ${b} bitova s točno dvije jedinice?`,choose(b,2)],
+ [`Sat je sada 14:00. Koliko će punih sati pokazivati 24-satni sat za ${c*13} sati? Ponoć piši kao 0.`,(14+c*13)%24],
+ [`Na polici je ${b} različitih knjiga. Na koliko načina izabrati prvu, drugu i treću za čitanje bez ponavljanja?`,b*(b-1)*(b-2)]
+ ],
+ [
+ [`Koliko uređenih trojki pozitivnih cijelih brojeva (x,y,z) zadovoljava x+y+z=${2*c} i x ≥ 3?`,choose(2*c-3,2)],
+ [`Za koliko cijelih brojeva x vrijedi |2x − ${a}| < ${c}?`,Array.from({length:41},(_,i)=>i-20).filter(x=>Math.abs(2*x-a)<c).length],
+ [`Dvije pumpe zajedno pune bazen za ${2*a} sati. Prva sama treba ${3*a} sati. Koliko sati treba drugoj samoj?`,6*a],
+ [`Tijelo slobodno pada iz mirovanja. Uz g=10 m/s² bez otpora, koliko metara prijeđe samo tijekom ${b}. sekunde?`,5*(2*b-1)],
+ [`Auto iz mirovanja jednoliko ubrzava ${a} s do ${2*b} m/s, vozi tom brzinom 5 s i jednoliko usporava do mirovanja za 4 s. Koliki je put u m?`,b*(a+14)],
+ [`Kolica mase ${a} kg brzinom ${3*c} m/s udare u mirna kolica mase ${2*a} kg i spoje se. Bez vanjskih sila, kolika je zajednička brzina u m/s?`,c],
+ [`C++: koliki je s? int s=0; for(int i=1;i<=${c};i++) for(int j=i;j<=${c};j+=i) s++;`,sum(i=>Math.floor(c/i))],
+ [`Python 3: što ispisuje print(sum(i*j for i in range(1,${c+1}) for j in range(i) if (i+j)%2==0))?`,sum(i=>Array.from({length:i},(_,j)=>(i+j)%2?0:i*j).reduce((x,y)=>x+y))],
+ [`C++: koliki je s? int s=0; for(int i=${13*c};i>0;i/=2) s+=i%2;`,(13*c).toString(2).split('1').length-1],
+ [`Koliko je različitih rasporeda ${c} različitih osoba oko okruglog stola ako Ana i Ivo moraju sjediti zajedno? Rotacije su iste, zrcalne slike različite.`,2*Array.from({length:c-2},(_,i)=>i+1).reduce((x,y)=>x*y)],
+ [`Dva zvona zvone svakih ${2*b} i ${3*a} minuta. Sada zvone zajedno. Za koliko će minuta prvi put ponovno zvoniti zajedno?`,6*a*b/gcd(2*b,3*a)],
+ [`Na mreži se ide samo desno ili gore. Koliko putova od (0,0) do (${b},4) ne prolazi kroz (2,2)? Svaki korak ima duljinu 1.`,choose(b+4,4)-6*choose(b,2)]
+ ]];
+ return sets[level].map(([q,v],i)=>[q,v,Math.floor(i/3)]);
+}
+
+const get=id=>byId(id).value;
+let questions=[], key='',scores=[],label='';
+function load(){
+ const level=+get('level'),round=+get('round'),topic=get('topic');
+ questions=level===3?[
+  ["Riješi 5(x − 3) = 2(x + 6). Koliki je x?", 9],
+  ["Cijena se povećala za 20 %, pa smanjila za 25 %. Sada je 72 eura. Kolika je bila početna cijena u eurima?", 80],
+  ["Za koji a jednadžba (3a − 6)x = a + 1 nema rješenja?", 2],
+  ["Auto ubrza jednoliko od 4 do 16 m/s za 6 s. Koliki put prijeđe u metrima?", 60],
+  ["Tijelo mase 3 kg giba se brzinom 4 m/s. Kolika je kinetička energija u džulima?", 24],
+  ["Bicikl prijeđe 12 km brzinom 12 km/h pa još 12 km brzinom 24 km/h. Kolika je prosječna brzina u km/h?", 16],
+  ["Što ispisuje Python 3? print(sum(range(2, 14, 3)))", 26],
+  ["Koliki je s nakon petlje u C++? int s=0; for(int i=1;i<=5;i++) s+=i*i;", 55],
+  ["Koliko puta se izvrši s++ u C++? int s=0; for(int i=0;i<6;i++) for(int j=0;j<i;j++) s++;", 15]
+].map(([q,v],i)=>[q,v,Math.floor(i/3)]):
+ bank(level,round).filter(q=>topic==='all'||q[2]===+topic);
+ key=level===3?'dvoboj-v1':'dvoboj-v2-'+[level,round,topic].join('-');
+ label=level===3?'Izvorni test':levels[level]+' · '+(topic==='all'?'Svi predmeti':subjects[topic])+' · '+('ABCD'[round]);
+ byId('options').hidden=level===3;
+ byId('copy').textContent='Kopiraj test ('+questions.length+')';
+ byId('answers').placeholder='Zalijepi odgovore ('+questions.length+' brojeva)';
+ byId('answers').value='';
+ byId('info').textContent='';
+ byId('error').hidden=true;
+ byId('manual').open=false;
+ byId('caption').textContent=label;
+ byId('prompt').value='Vrati samo cijele brojeve ('+questions.length+' odgovora), redom, odvojene razmacima, bez numeriranja, jedinica i objašnjenja.\n'+questions.map(([q],i)=>(i+1)+'. '+q).join('\n');
+ scores=memory[key]||[];
+ if(!memory[key]){try {
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  scores = saved.filter(r => typeof r?.name === 'string' && Array.isArray(r.values)
+    && r.values.length === questions.length && r.values.every(Number.isSafeInteger));
+} catch { temporary(); }
+}
+ render();
+}
+byId('copy').onclick = async () => {
+  const box = byId('prompt');
+  try {
+    await navigator.clipboard.writeText(box.value);
+    byId('info').textContent = 'Kopirano. Zalijepi test u AI aplikaciju.';
+  } catch {
+    byId('manual').open = true;
+    box.focus();
+    box.select();
+    box.setSelectionRange(0, box.value.length);
+    byId('info').textContent = 'Označi cijeli tekst ispod i odaberi Kopiraj.';
+  }
+};
+const memory={};
+function temporary() {
+  byId('storage').textContent = 'Spremanje nije dostupno. Ostavi ovu karticu otvorenu dok uspoređuješ modele.';
+}
+function add(parent, tag, text='', cls='') {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  parent.append(el);
+  return el;
+}
+function render() {
+  const list = byId('list');byId('report').hidden=true;byId('share').textContent='Kopiraj poredak';
+  list.replaceChildren();
+  byId('scores').hidden = !scores.length;
+  const ranked = scores.map(r => ({
+    ...r, original:r, hits: questions.map(([, target], i) => r.values[i] === target)
+  })).map(r => ({...r, total: r.hits.filter(Boolean).length})).sort((a,b) => b.total - a.total);
+  for (const r of ranked) {
+    const card = add(list,'div','','result');
+    const row = add(card,'div','','row');
+    add(row,'b',r.name);
+    add(row,'strong',Math.round(100*r.total/questions.length)+' % · '+r.total + '/' + questions.length);
+    add(add(card,'div','','meter'),'div').style.width = 100*r.total/questions.length+'%';
+    for(const id of new Set(questions.map(q=>q[2]))){
+      const line=add(card,'div','','row subject');
+      const count=questions.filter((q,i)=>q[2]===id&&r.hits[i]).length;
+      add(line,'span',subjects[id]);
+      const dots=add(line,'span','','dots');
+      questions.forEach((q,i)=>{if(q[2]===id)add(dots,'i','',r.hits[i]?'hit':'')});
+      add(line,'b',count+'/3');
+    }
+    const details = add(card,'details');
+    add(details,'summary','Provjeri svaki odgovor');
+    const ol = add(details,'ol');
+    questions.forEach(([q,target],i) => {
+      const item = add(ol,'li',q);
+      add(item,'div',r.hits[i] ? 'Točno · '+target : 'Odgovor modela '+r.values[i]+' · Točno '+target,r.hits[i]?'right':'wrong');
+    });
+    const del=add(details,'button','Ukloni ovaj pokušaj','subtle');
+    del.onclick=()=>{if(confirm('Ukloniti ovaj pokušaj?')){scores=scores.filter(x=>x!==r.original);save()}};
+  }
+  byId('report').value=[label,...ranked.map(r=>r.name+' · '+r.total+'/'+questions.length+' ('+Math.round(100*r.total/questions.length)+' %)')].join('\n');
+}
+function save() {
+  memory[key]=scores;
+  try { localStorage.setItem(key,JSON.stringify(scores)); } catch { temporary(); }
+  render();
+}
+byId('test').onsubmit = event => {
+  event.preventDefault();
+  const name = byId('model').value.trim();
+  const raw = byId('answers').value.trim().replaceAll('−','-').split(/[\s,;]+/);
+  const error = byId('error');
+  if (!name || raw.length !== questions.length || !raw.every(s => /^[+-]?\d+$/.test(s) && Number.isSafeInteger(Number(s)))) {
+    error.hidden = false;
+    error.textContent = 'Upiši naziv i točno '+questions.length+' cijelih brojeva bez numeriranja ili dodatnog teksta.';
+    return;
+  }
+  error.hidden = true;
+  scores.push({name,values:raw.map(Number)});
+  save();
+  event.target.reset();
+  byId('scores').scrollIntoView({block:'start'});
+};
+byId('clear').onclick = () => {
+  if (confirm('Obrisati sve rezultate ovog testa?')) { scores = []; save(); }
+};
+for(const id of ['level','round','topic']){
+ const control=byId(id);
+ control.onchange=()=>{
+   if(get('answers').trim()&&!confirm('Promjenom testa gubiš neocijenjene odgovore. Nastaviti?')){control.value=control.dataset.last;return}
+   control.dataset.last=control.value;
+   load();
+ };
+ control.dataset.last=control.value;
+}
+byId('share').onclick=async()=>{
+ const report=byId('report');
+ try{await navigator.clipboard.writeText(report.value);byId('share').textContent='Kopirano ✓'}
+ catch{report.hidden=false;report.focus();report.select()}
+};
+load();
+</script>
+</html>
